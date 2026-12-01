@@ -631,9 +631,48 @@ static uint32_t lastPlayingTimestamp = 0;
 static uint32_t AudioPlayer_lastCheckpointTimestamp = 0; // millis() of the last periodic play-position checkpoint
 static uint32_t AudioPlayer_lastCheckpointPos = 0; // last checkpointed play-position (seconds) for dedup
 
+static void Diag_TaskLoad(void) {
+	constexpr UBaseType_t MAXT = 32;
+	static TaskStatus_t prev[MAXT];
+	static UBaseType_t prevN = 0;
+	static uint32_t prevTotal = 0;
+	TaskStatus_t cur[MAXT];
+	uint32_t total = 0;
+	UBaseType_t n = uxTaskGetSystemState(cur, MAXT, &total);
+	const uint32_t dTotal = total - prevTotal;
+	if (prevN > 0 && dTotal > 0) {
+		for (UBaseType_t i = 0; i < n; i++) {
+			for (UBaseType_t j = 0; j < prevN; j++) {
+				if (cur[i].xHandle == prev[j].xHandle) {
+					uint32_t pct = (uint64_t) (cur[i].ulRunTimeCounter - prev[j].ulRunTimeCounter) * 100 / dTotal;
+					if (pct >= 2) {
+						Log_Printf(LOGLEVEL_NOTICE, "CPU %s core=%d prio=%u %u%%", cur[i].pcTaskName, (int) cur[i].xCoreID, (unsigned) cur[i].uxCurrentPriority, (unsigned) pct);
+					}
+					break;
+				}
+			}
+		}
+	}
+	memcpy(prev, cur, sizeof(TaskStatus_t) * n);
+	prevN = n;
+	prevTotal = total;
+}
+
 void AudioPlayer_Cyclic(void) {
 	if (AudioPlayer_UploadActive) {
 		return;
+	}
+
+	static uint32_t lastDiag = 0;
+	if (millis() - lastDiag >= 2000) {
+		Diag_TaskLoad();
+		lastDiag = millis();
+		Log_Printf(LOGLEVEL_NOTICE, "DIAG inBuf=%u/%u intFree=%u intMinFree=%u intLargest=%u psramFree=%u readMaxMs=%u frameMaxMs=%u",
+			(unsigned) audio->inBufferFilled(), (unsigned) audio->getInBufferSize(),
+			(unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+			(unsigned) heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
+			(unsigned) heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+			(unsigned) ESP.getFreePsram());
 	}
 
 	AudioPlayer_HeadphoneVolumeManager();
