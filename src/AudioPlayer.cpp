@@ -385,7 +385,11 @@ void AudioPlayer_SetVolumeCurve(uint8_t curve) {
 }
 
 float Audio_GetVolume(float t) {
-	uint8_t curve_type = AudioPlayer_VolumeCurve;
+	static int16_t cachedCurve = -1; // Read the setting once instead of hitting NVS on every loop pass
+	if (cachedCurve < 0) {
+		cachedCurve = gPrefsSettings.getUChar("volumeCurve", 0);
+	}
+	uint8_t curve_type = (uint8_t) cachedCurve;
 
 	// 1. Safety Checks
 	if (curve_type >= VOL_LUT_CURVES) {
