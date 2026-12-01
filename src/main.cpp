@@ -253,5 +253,5 @@ void loop() {
 	gHallEffectSensor.cyclic();
 #endif
 
-	vTaskDelay(portTICK_PERIOD_MS * 6u);
+	vTaskDelay(pdMS_TO_TICKS(6));
 }

@@ -1622,7 +1622,7 @@ void AudioPlayer_SetPlaylist(const char *_itemToPlay, const uint32_t _lastPlayPo
 		AudioPlayer_SetTrackControlNow(PAUSEPLAY);
 		while (!gPlayProperties.pausePlay) { // Make sure to wait until playback is paused in order to be sure that playposition saved in NVS
 			AudioPlayer_Loop();
-			vTaskDelay(portTICK_PERIOD_MS * 100u);
+			vTaskDelay(pdMS_TO_TICKS(100));
 		}
 	}
 
@@ -1671,7 +1671,7 @@ void AudioPlayer_SetPlaylist(const char *_itemToPlay, const uint32_t _lastPlayPo
 			AudioPlayer_SetTrackControlNow(STOP);
 			while (!gPlayProperties.pausePlay) {
 				AudioPlayer_Loop();
-				vTaskDelay(portTICK_PERIOD_MS * 10u);
+				vTaskDelay(pdMS_TO_TICKS(10));
 			}
 		}
 
